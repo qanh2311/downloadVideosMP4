@@ -1,0 +1,15 @@
+services:
+  video-downloader:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DOWNLOAD_DIR=/app/downloads
+    volumes:
+      - ./downloads:/app/downloads
+    restart: unless-stopped
