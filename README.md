@@ -76,6 +76,27 @@ docker compose up --build
 
 Sau đó mở http://127.0.0.1:8000. Thư mục `./downloads` sẽ được mount vào container.
 
+## Deploy lên Render (Docker)
+
+1. Đẩy mã nguồn lên một repository trên GitHub (hoặc GitLab/Bitbucket). Đảm bảo `.gitignore` đã loại trừ `.env`, `cookies.txt` và `downloads/`.
+2. Đăng nhập [Render](https://render.com) → chọn **New +** → **Web Service**.
+3. Kết nối repository vừa đẩy lên.
+4. Trong phần cấu hình dịch vụ:
+   - **Runtime:** chọn **Docker** (Render sẽ tự dùng `Dockerfile` đã cài sẵn `ffmpeg` và đọc cổng từ biến môi trường `PORT`).
+   - **Health Check Path:** `/api/health` (endpoint này luôn mở công khai, không cần mật khẩu).
+   - **Instance Type:** chọn gói phù hợp (gói Free dùng ổ đĩa tạm và sẽ tự ngủ khi không có truy cập).
+5. Mở mục **Environment Variables** và thêm:
+   - `ACCESS_PASSWORD` *(rất khuyến nghị khi deploy công khai)*: mật khẩu truy cập giao diện và API. Nếu để trống/không đặt, ứng dụng chạy mở như bình thường.
+   - Các biến tùy chọn khác: `FILE_TTL_MINUTES` (ví dụ `15`), `MAX_FILESIZE_MB` (ví dụ `500`), `MAX_CONCURRENT_DOWNLOADS` (ví dụ `2`), `RATE_LIMIT_INFO_PER_MIN`, `RATE_LIMIT_DOWNLOAD_PER_MIN`, `PROXY`.
+6. Nhấn **Create Web Service** và chờ Render build Docker image và deploy.
+7. Mở URL `https://<ten-service>.onrender.com` để sử dụng.
+
+> **Lưu ý quan trọng về YouTube trên server/cloud:**
+> YouTube thường xuyên chặn hoặc yêu cầu xác thực bot (*"Sign in to confirm you're not a bot"*, HTTP `403`/`429`) đối với các dải IP của datacenter/cloud (bao gồm Render). Do đó, trên server công khai một số video YouTube có thể không phân tích hoặc tải được dù trên máy cá nhân vẫn chạy bình thường. Bạn có thể:
+> - Chạy ứng dụng local trên máy cá nhân để ổn định nhất.
+> - Hoặc dùng biến môi trường `PROXY` (proxy dân cư hợp lệ) / `COOKIES_FILE` (secret file trên Render, chỉ dùng với tài khoản và nội dung bạn có quyền truy cập).
+> - Đồng thời lưu ý rằng gói miễn phí của Render có bộ nhớ/ổ đĩa tạm hạn chế, nên không nên tải video quá lớn; các file tạm trong `downloads/` cũng sẽ bị xóa khi container khởi động lại.
+
 ## Cấu hình (`.env`)
 
 | Biến | Mặc định | Ý nghĩa |
@@ -91,6 +112,7 @@ Sau đó mở http://127.0.0.1:8000. Thư mục `./downloads` sẽ được moun
 | `RATE_LIMIT_DOWNLOAD_PER_MIN` | `3` | Số request `/api/download` mỗi phút / IP |
 | `COOKIES_FILE` | *(trống)* | Đường dẫn file `cookies.txt` cho video cần đăng nhập |
 | `PROXY` | *(trống)* | Proxy dạng `http://user:pass@host:port` |
+| `ACCESS_PASSWORD` | *(trống)* | Mật khẩu khóa giao diện & API (để trống = không yêu cầu mật khẩu) |
 
 ## Chạy kiểm thử
 

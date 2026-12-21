@@ -7,10 +7,13 @@ from collections.abc import AsyncGenerator
 from urllib.parse import quote
 
 import yt_dlp
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 
 from app.api.schemas import (
+    AuthLoginRequest,
+    AuthLoginResponse,
+    AuthStatusResponse,
     DownloadRequest,
     DownloadResponse,
     HealthResponse,
@@ -18,6 +21,15 @@ from app.api.schemas import (
     InfoResponse,
 )
 from app.config import settings
+from app.core.auth import (
+    clear_access_cookie,
+    is_auth_enabled,
+    is_request_authenticated,
+    require_access,
+    set_access_cookie,
+    verify_password,
+)
+from app.core.errors import AppError
 from app.core.rate_limit import get_client_ip, rate_limiter
 from app.core.security import validate_task_id, validate_url
 from app.services.downloader import download_manager, validate_format_id
@@ -45,7 +57,46 @@ async def health() -> HealthResponse:
     )
 
 
-@router.post("/info", response_model=InfoResponse)
+@router.get("/auth/status", response_model=AuthStatusResponse)
+async def auth_status(request: Request) -> AuthStatusResponse:
+    return AuthStatusResponse(
+        required=is_auth_enabled(),
+        authenticated=is_request_authenticated(request),
+    )
+
+
+@router.post("/auth/login", response_model=AuthLoginResponse)
+async def auth_login(
+    payload: AuthLoginRequest, request: Request, response: Response
+) -> AuthLoginResponse:
+    client_ip = get_client_ip(request)
+    rate_limiter.check("auth_login", client_ip, 10)
+
+    if not is_auth_enabled():
+        return AuthLoginResponse(ok=True, required=False)
+
+    if not verify_password(payload.password):
+        raise AppError(
+            "Mật khẩu truy cập không đúng.",
+            status_code=401,
+            code="invalid_password",
+        )
+
+    set_access_cookie(request, response)
+    return AuthLoginResponse(ok=True, required=True)
+
+
+@router.post("/auth/logout", response_model=AuthLoginResponse)
+async def auth_logout(response: Response) -> AuthLoginResponse:
+    clear_access_cookie(response)
+    return AuthLoginResponse(ok=True, required=is_auth_enabled())
+
+
+@router.post(
+    "/info",
+    response_model=InfoResponse,
+    dependencies=[Depends(require_access)],
+)
 async def get_info(payload: InfoRequest, request: Request) -> InfoResponse:
     client_ip = get_client_ip(request)
     rate_limiter.check("info", client_ip, settings.rate_limit_info_per_min)
@@ -54,7 +105,12 @@ async def get_info(payload: InfoRequest, request: Request) -> InfoResponse:
     return await asyncio.to_thread(extract_video_info, valid_url)
 
 
-@router.post("/download", response_model=DownloadResponse, status_code=202)
+@router.post(
+    "/download",
+    response_model=DownloadResponse,
+    status_code=202,
+    dependencies=[Depends(require_access)],
+)
 async def start_download(payload: DownloadRequest, request: Request) -> DownloadResponse:
     client_ip = get_client_ip(request)
     rate_limiter.check("download", client_ip, settings.rate_limit_download_per_min)
@@ -65,7 +121,7 @@ async def start_download(payload: DownloadRequest, request: Request) -> Download
     return DownloadResponse(task_id=task_id)
 
 
-@router.get("/progress/{task_id}")
+@router.get("/progress/{task_id}", dependencies=[Depends(require_access)])
 async def stream_progress(task_id: str, request: Request) -> StreamingResponse:
     canonical_id = validate_task_id(task_id)
     # Fail fast with 404 before opening the SSE stream if the task does not exist.
@@ -108,7 +164,7 @@ async def stream_progress(task_id: str, request: Request) -> StreamingResponse:
     )
 
 
-@router.get("/file/{task_id}")
+@router.get("/file/{task_id}", dependencies=[Depends(require_access)])
 async def download_file(task_id: str) -> FileResponse:
     file_path, clean_name = download_manager.get_download_file(task_id)
     media_type, _ = mimetypes.guess_type(clean_name)

@@ -24,8 +24,9 @@ class Settings(BaseSettings):
     rate_limit_download_per_min: int = 3
     cookies_file: str = ""
     proxy: str = ""
+    access_password: str = ""
 
-    @field_validator("cookies_file", "proxy", mode="before")
+    @field_validator("cookies_file", "proxy", "access_password", mode="before")
     @classmethod
     def strip_optional_strings(cls, v: object) -> str:
         if v is None:

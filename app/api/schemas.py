@@ -44,3 +44,17 @@ class HealthResponse(BaseModel):
     status: str
     ytdlp_version: str
     ffmpeg_available: bool
+
+
+class AuthStatusResponse(BaseModel):
+    required: bool
+    authenticated: bool
+
+
+class AuthLoginRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=256)
+
+
+class AuthLoginResponse(BaseModel):
+    ok: bool
+    required: bool

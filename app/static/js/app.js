@@ -1,6 +1,14 @@
 (() => {
   "use strict";
 
+  const authGate = document.getElementById("auth-gate");
+  const authForm = document.getElementById("auth-form");
+  const authPasswordInput = document.getElementById("auth-password-input");
+  const authSubmitBtn = document.getElementById("auth-submit-btn");
+  const authError = document.getElementById("auth-error");
+  const appContent = document.getElementById("app-content");
+  const logoutBtn = document.getElementById("logout-btn");
+
   const form = document.getElementById("analyze-form");
   const urlInput = document.getElementById("url-input");
   const pasteBtn = document.getElementById("paste-btn");
@@ -182,6 +190,95 @@
     }
   }
 
+  function showAuthGate(message) {
+    closeEventSource();
+    appContent.classList.add("hidden");
+    authGate.classList.remove("hidden");
+    logoutBtn.classList.add("hidden");
+    if (message) {
+      authError.textContent = message;
+      authError.classList.remove("hidden");
+    } else {
+      authError.textContent = "";
+      authError.classList.add("hidden");
+    }
+    authPasswordInput.focus();
+  }
+
+  function showAppContent(authRequired) {
+    authGate.classList.add("hidden");
+    authError.classList.add("hidden");
+    authError.textContent = "";
+    authPasswordInput.value = "";
+    appContent.classList.remove("hidden");
+    logoutBtn.classList.toggle("hidden", !authRequired);
+  }
+
+  async function initAuth() {
+    try {
+      const res = await fetch("/api/auth/status");
+      if (!res.ok) {
+        showAppContent(false);
+        checkHealth();
+        return;
+      }
+      const data = await res.json();
+      if (data.required && !data.authenticated) {
+        showAuthGate("");
+      } else {
+        showAppContent(Boolean(data.required));
+        checkHealth();
+      }
+    } catch {
+      showAppContent(false);
+    }
+  }
+
+  authForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const password = authPasswordInput.value;
+    if (!password) {
+      showAuthGate("Vui lòng nhập mật khẩu truy cập.");
+      return;
+    }
+
+    authSubmitBtn.disabled = true;
+    authError.classList.add("hidden");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+
+      if (!res.ok) {
+        const message = await readErrorMessage(res);
+        showAuthGate(message);
+        return;
+      }
+
+      const data = await res.json();
+      showAppContent(Boolean(data.required));
+      checkHealth();
+    } catch {
+      showAuthGate("Không thể kết nối tới máy chủ. Vui lòng thử lại.");
+    } finally {
+      authSubmitBtn.disabled = false;
+    }
+  });
+
+  logoutBtn.addEventListener("click", async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Ignore network errors on logout
+    }
+    currentUrl = "";
+    resultCard.classList.add("hidden");
+    resetProgressUI();
+    showAuthGate("");
+  });
+
   pasteBtn.addEventListener("click", async () => {
     try {
       if (!navigator.clipboard || !navigator.clipboard.readText) {
@@ -220,6 +317,12 @@
         body: JSON.stringify({ url }),
       });
 
+      if (response.status === 401) {
+        const message = await readErrorMessage(response);
+        showAuthGate(message);
+        return;
+      }
+
       if (!response.ok) {
         const message = await readErrorMessage(response);
         showError(message);
@@ -253,6 +356,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: currentUrl, format_id: formatId }),
       });
+
+      if (response.status === 401) {
+        const message = await readErrorMessage(response);
+        resetProgressUI();
+        showAuthGate(message);
+        return;
+      }
 
       if (!response.ok) {
         const message = await readErrorMessage(response);
@@ -327,5 +437,5 @@
     };
   }
 
-  checkHealth();
+  initAuth();
 })();

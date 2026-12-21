@@ -13,83 +13,108 @@
       <p class="subtitle">
         Dán liên kết video từ YouTube, TikTok, Facebook, Instagram, X, Vimeo, Bilibili... để phân tích và tải về.
       </p>
+      <button type="button" id="logout-btn" class="btn btn-secondary logout-btn hidden">
+        Đăng xuất
+      </button>
     </header>
 
-    <div id="ffmpeg-warning" class="banner banner-warning hidden" role="status">
-      <strong>Lưu ý:</strong> Chưa phát hiện <code>ffmpeg</code> trên máy. Tính năng ghép video chất lượng cao (1080p/1440p/4K) và xuất MP3 sẽ bị hạn chế cho đến khi cài đặt <code>ffmpeg</code>.
-    </div>
-
-    <section class="card">
-      <form id="analyze-form" class="url-form" novalidate>
+    <section id="auth-gate" class="card auth-gate hidden" aria-label="Xác thực mật khẩu truy cập">
+      <h2 class="auth-title">Yêu cầu mật khẩu truy cập</h2>
+      <p class="auth-subtitle">Nhập mật khẩu để tiếp tục sử dụng ứng dụng.</p>
+      <div id="auth-error" class="banner banner-error hidden" role="alert"></div>
+      <form id="auth-form" class="url-form" novalidate>
         <div class="input-group">
           <input
-            id="url-input"
-            type="url"
-            inputmode="url"
-            placeholder="https://www.youtube.com/watch?v=..."
-            autocomplete="off"
-            spellcheck="false"
+            id="auth-password-input"
+            type="password"
+            placeholder="Nhập mật khẩu..."
+            autocomplete="current-password"
             required
           >
-          <button type="button" id="paste-btn" class="btn btn-secondary btn-icon" title="Dán từ bộ nhớ tạm" aria-label="Dán từ bộ nhớ tạm">
-            Dán
-          </button>
         </div>
-        <button type="submit" id="analyze-btn" class="btn btn-primary">
-          <span class="btn-label">Phân tích</span>
-          <span class="spinner hidden" aria-hidden="true"></span>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary">
+          Mở khóa
         </button>
       </form>
     </section>
 
-    <div id="error-banner" class="banner banner-error hidden" role="alert">
-      <span id="error-text"></span>
-    </div>
-
-    <section id="result-card" class="card result-card hidden" aria-live="polite">
-      <div class="video-info">
-        <div class="thumb-wrap">
-          <img id="video-thumb" alt="Ảnh bìa video" referrerpolicy="no-referrer">
-          <span id="video-duration" class="duration-badge hidden"></span>
-        </div>
-        <div class="meta">
-          <span id="video-platform" class="platform-badge"></span>
-          <h2 id="video-title" class="video-title"></h2>
-          <p id="video-uploader" class="video-uploader hidden"></p>
-        </div>
+    <div id="app-content" class="hidden">
+      <div id="ffmpeg-warning" class="banner banner-warning hidden" role="status">
+        <strong>Lưu ý:</strong> Chưa phát hiện <code>ffmpeg</code> trên máy. Tính năng ghép video chất lượng cao (1080p/1440p/4K) và xuất MP3 sẽ bị hạn chế cho đến khi cài đặt <code>ffmpeg</code>.
       </div>
 
-      <div class="download-controls">
-        <label for="format-select" class="label">Chọn chất lượng / định dạng</label>
-        <div class="controls-row">
-          <select id="format-select" class="select"></select>
-          <button type="button" id="download-btn" class="btn btn-primary">
-            Tải về
+      <section class="card">
+        <form id="analyze-form" class="url-form" novalidate>
+          <div class="input-group">
+            <input
+              id="url-input"
+              type="url"
+              inputmode="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              autocomplete="off"
+              spellcheck="false"
+              required
+            >
+            <button type="button" id="paste-btn" class="btn btn-secondary btn-icon" title="Dán từ bộ nhớ tạm" aria-label="Dán từ bộ nhớ tạm">
+              Dán
+            </button>
+          </div>
+          <button type="submit" id="analyze-btn" class="btn btn-primary">
+            <span class="btn-label">Phân tích</span>
+            <span class="spinner hidden" aria-hidden="true"></span>
           </button>
-        </div>
+        </form>
+      </section>
+
+      <div id="error-banner" class="banner banner-error hidden" role="alert">
+        <span id="error-text"></span>
       </div>
 
-      <div id="progress-section" class="progress-section hidden">
-        <div class="progress-header">
-          <span id="progress-status" class="progress-status">Đang chuẩn bị...</span>
-          <span id="progress-percent" class="progress-percent">0%</span>
+      <section id="result-card" class="card result-card hidden" aria-live="polite">
+        <div class="video-info">
+          <div class="thumb-wrap">
+            <img id="video-thumb" alt="Ảnh bìa video" referrerpolicy="no-referrer">
+            <span id="video-duration" class="duration-badge hidden"></span>
+          </div>
+          <div class="meta">
+            <span id="video-platform" class="platform-badge"></span>
+            <h2 id="video-title" class="video-title"></h2>
+            <p id="video-uploader" class="video-uploader hidden"></p>
+          </div>
         </div>
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-wrap">
-          <div id="progress-bar" class="progress-bar"></div>
-        </div>
-        <div class="progress-meta">
-          <span id="progress-speed"></span>
-          <span id="progress-eta"></span>
-        </div>
-      </div>
 
-      <div id="done-section" class="done-section hidden">
-        <p class="done-text">Tải xong! Tệp tạm sẽ tự động xóa sau một khoảng thời gian.</p>
-        <a id="file-link" class="btn btn-success" href="#" download>
-          Lưu tệp về máy
-        </a>
-      </div>
-    </section>
+        <div class="download-controls">
+          <label for="format-select" class="label">Chọn chất lượng / định dạng</label>
+          <div class="controls-row">
+            <select id="format-select" class="select"></select>
+            <button type="button" id="download-btn" class="btn btn-primary">
+              Tải về
+            </button>
+          </div>
+        </div>
+
+        <div id="progress-section" class="progress-section hidden">
+          <div class="progress-header">
+            <span id="progress-status" class="progress-status">Đang chuẩn bị...</span>
+            <span id="progress-percent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-wrap">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="progress-speed"></span>
+            <span id="progress-eta"></span>
+          </div>
+        </div>
+
+        <div id="done-section" class="done-section hidden">
+          <p class="done-text">Tải xong! Tệp tạm sẽ tự động xóa sau một khoảng thời gian.</p>
+          <a id="file-link" class="btn btn-success" href="#" download>
+            Lưu tệp về máy
+          </a>
+        </div>
+      </section>
+    </div>
 
     <footer class="footer">
       <p>Chỉ sử dụng cho mục đích cá nhân với nội dung bạn có quyền tải.</p>
