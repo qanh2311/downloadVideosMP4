@@ -234,7 +234,7 @@
     }
   }
 
-  authForm.addEventListener("submit", async (event) => {
+  togglePasswordBtn.addEventListener("click", () => {\n    const showPassword = authPasswordInput.type === "password";\n    authPasswordInput.type = showPassword ? "text" : "password";\n    togglePasswordBtn.setAttribute("aria-label", showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu");\n    togglePasswordBtn.setAttribute("title", showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu");\n    togglePasswordBtn.setAttribute("aria-pressed", String(showPassword));\n    authPasswordInput.focus();\n  });\n\n  authForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const password = authPasswordInput.value;
     if (!password) {
