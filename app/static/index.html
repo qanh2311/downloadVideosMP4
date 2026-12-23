@@ -23,7 +23,7 @@
       <p class="auth-subtitle">Nhập mật khẩu để tiếp tục sử dụng ứng dụng.</p>
       <div id="auth-error" class="banner banner-error hidden" role="alert"></div>
       <form id="auth-form" class="url-form" novalidate>
-        <div class="input-group">
+        <div class="input-group password-input-group">
           <input
             id="auth-password-input"
             type="password"
@@ -31,6 +31,12 @@
             autocomplete="current-password"
             required
           >
+          <button type="button" id="toggle-password-btn" class="password-toggle" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
         </div>
         <button type="submit" id="auth-submit-btn" class="btn btn-primary">
           Mở khóa
