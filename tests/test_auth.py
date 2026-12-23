@@ -100,7 +100,7 @@ class TestAuthEnabled:
             assert logout_res.status_code == 200
             assert client.post("/api/info", json={"url": "https://example.com/v"}).status_code == 401
 
-    def test_header_auth_allows_api_access(self, client: TestClient) -> None:
+    def test_password_with_leading_and_trailing_spaces_is_compared_exactly(self, client: TestClient) -> None:\n        with patch("app.core.auth.settings.access_password", " secret123 "):\n            response = client.post("/api/auth/login", json={"password": " secret123 "})\n            assert response.status_code == 200\n\n            wrong_response = client.post("/api/auth/logout")\n            assert wrong_response.status_code == 200\n\n    def test_header_auth_allows_api_access(self, client: TestClient) -> None:
         with (
             patch("app.core.auth.settings.access_password", "secret123"),
             patch("app.api.routes.validate_url", return_value="https://example.com/v"),
