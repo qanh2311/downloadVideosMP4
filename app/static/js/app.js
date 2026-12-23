@@ -4,6 +4,7 @@
   const authGate = document.getElementById("auth-gate");
   const authForm = document.getElementById("auth-form");
   const authPasswordInput = document.getElementById("auth-password-input");
+  const togglePasswordBtn = document.getElementById("toggle-password-btn");
   const authSubmitBtn = document.getElementById("auth-submit-btn");
   const authError = document.getElementById("auth-error");
   const appContent = document.getElementById("app-content");
@@ -234,7 +235,16 @@
     }
   }
 
-  togglePasswordBtn.addEventListener("click", () => {\n    const showPassword = authPasswordInput.type === "password";\n    authPasswordInput.type = showPassword ? "text" : "password";\n    togglePasswordBtn.setAttribute("aria-label", showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu");\n    togglePasswordBtn.setAttribute("title", showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu");\n    togglePasswordBtn.setAttribute("aria-pressed", String(showPassword));\n    authPasswordInput.focus();\n  });\n\n  authForm.addEventListener("submit", async (event) => {
+  togglePasswordBtn.addEventListener("click", () => {
+    const showPassword = authPasswordInput.type === "password";
+    authPasswordInput.type = showPassword ? "text" : "password";
+    togglePasswordBtn.setAttribute("aria-label", showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+    togglePasswordBtn.setAttribute("title", showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+    togglePasswordBtn.setAttribute("aria-pressed", String(showPassword));
+    authPasswordInput.focus();
+  });
+
+  authForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const password = authPasswordInput.value;
     if (!password) {
