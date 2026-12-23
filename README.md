@@ -86,7 +86,7 @@ Sau đó mở http://127.0.0.1:8000. Thư mục `./downloads` sẽ được moun
    - **Health Check Path:** `/api/health` (endpoint này luôn mở công khai, không cần mật khẩu).
    - **Instance Type:** chọn gói phù hợp (gói Free dùng ổ đĩa tạm và sẽ tự ngủ khi không có truy cập).
 5. Mở mục **Environment Variables** và thêm:
-   - `ACCESS_PASSWORD` *(rất khuyến nghị khi deploy công khai)*: mật khẩu truy cập giao diện và API. Nếu để trống/không đặt, ứng dụng chạy mở như bình thường.
+   - `ACCESS_PASSWORD` *(rất khuyến nghị khi deploy công khai)*: mật khẩu truy cập giao diện và API. Giá trị được so sánh chính xác, bao gồm cả khoảng trắng ở đầu/cuối. Nếu để trống/không đặt, ứng dụng chạy mở như bình thường.
    - Các biến tùy chọn khác: `FILE_TTL_MINUTES` (ví dụ `15`), `MAX_FILESIZE_MB` (ví dụ `500`), `MAX_CONCURRENT_DOWNLOADS` (ví dụ `2`), `RATE_LIMIT_INFO_PER_MIN`, `RATE_LIMIT_DOWNLOAD_PER_MIN`, `PROXY`.
 6. Nhấn **Create Web Service** và chờ Render build Docker image và deploy.
 7. Mở URL `https://<ten-service>.onrender.com` để sử dụng.
@@ -112,7 +112,7 @@ Sau đó mở http://127.0.0.1:8000. Thư mục `./downloads` sẽ được moun
 | `RATE_LIMIT_DOWNLOAD_PER_MIN` | `3` | Số request `/api/download` mỗi phút / IP |
 | `COOKIES_FILE` | *(trống)* | Đường dẫn file `cookies.txt` cho video cần đăng nhập |
 | `PROXY` | *(trống)* | Proxy dạng `http://user:pass@host:port` |
-| `ACCESS_PASSWORD` | *(trống)* | Mật khẩu khóa giao diện & API (để trống = không yêu cầu mật khẩu) |
+| `ACCESS_PASSWORD` | *(trống)* | Mật khẩu khóa giao diện & API (để trống = không yêu cầu mật khẩu); giữ nguyên khoảng trắng nếu có |
 
 ## Chạy kiểm thử
 
