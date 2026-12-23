@@ -144,3 +144,6 @@ Các nền tảng thường xuyên thay đổi API; hãy cập nhật `yt-dlp` �
 ## Lưu ý pháp lý
 
 Công cụ chỉ dành cho mục đích cá nhân với nội dung bạn có quyền tải. Người dùng tự chịu trách nhiệm tuân thủ điều khoản của từng nền tảng và luật bản quyền.
+
+
+mk: downloadVideosMP4@@
