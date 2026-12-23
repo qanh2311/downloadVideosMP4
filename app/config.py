@@ -31,11 +31,12 @@ class Settings(BaseSettings):
     def strip_optional_strings(cls, v: object) -> str:
         if v is None:
             return ""
-        text = str(v).strip()
-        # Handle inline comments accidentally copied from .env.example
-        if text.startswith("#"):
+        # ACCESS_PASSWORD is compared byte-for-byte; do not trim it. Other
+        # optional connection settings are normalized for convenience.
+        text = str(v)
+        if text.lstrip().startswith("#"):
             return ""
-        return text
+        return text.strip()
 
     @property
     def max_filesize_bytes(self) -> int:
