@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import shutil
+import subprocess
+import tempfile
 import threading
 import time
 import uuid
@@ -34,6 +37,8 @@ logger = logging.getLogger(__name__)
 BEST_COMPATIBLE_VIDEO_SELECTOR = "bv*[vcodec^=avc1]+ba[acodec^=mp4a]/b[ext=mp4]/bv*+ba/b"
 _SAFE_FORMAT_ID_RE = re.compile(r"^[a-zA-Z0-9_+.\-/]{1,128}$")
 _IGNORED_EXTENSIONS = frozenset({".part", ".ytdl", ".temp", ".aria2"})
+# ffmpeg's atempo filter keeps the voice pitch; this list stays inside its 0.5-2.0 sweet spot.
+ALLOWED_SPEEDS = (0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
 
 
 def validate_format_id(format_id: str) -> str:
@@ -43,6 +48,55 @@ def validate_format_id(format_id: str) -> str:
     if not _SAFE_FORMAT_ID_RE.fullmatch(value):
         raise InvalidURLError("Mã định dạng (format_id) không hợp lệ.")
     return value
+
+
+def validate_speed(speed: float) -> float:
+    if speed not in ALLOWED_SPEEDS:
+        allowed = ", ".join(f"{s:g}x" for s in ALLOWED_SPEEDS)
+        raise AppError(
+            f"Tốc độ phát không hợp lệ. Chỉ hỗ trợ: {allowed}.",
+            status_code=400,
+            code="invalid_speed",
+        )
+    return float(speed)
+
+
+def _probe_duration(path: Path) -> float | None:
+    """Return media duration in seconds, or None if ffprobe cannot tell."""
+    try:
+        result = subprocess.run(
+            [
+                "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", str(path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=True,
+        )
+        return float(result.stdout.strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def _build_speed_command(source: Path, target: Path, speed: float) -> list[str]:
+    cmd = [
+        "ffmpeg", "-y", "-nostdin", "-loglevel", "error",
+        "-progress", "pipe:1", "-nostats", "-i", str(source),
+    ]
+    if target.suffix == ".mp3":
+        cmd += ["-vn", "-filter:a", f"atempo={speed}", "-c:a", "libmp3lame", "-b:a", "192k"]
+    else:
+        cmd += [
+            # First real video stream (not cover art) plus audio if there is any.
+            "-map", "0:V:0", "-map", "0:a:0?",
+            "-filter:v", f"setpts=PTS/{speed},scale=trunc(iw/2)*2:trunc(ih/2)*2",
+            "-filter:a", f"atempo={speed}",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k",
+            "-movflags", "+faststart",
+        ]
+    return [*cmd, str(target)]
 
 
 def _format_speed(speed_bps: float | int | None) -> str | None:
@@ -64,6 +118,7 @@ class DownloadTask:
     task_id: str
     url: str
     format_id: str
+    playback_speed: float = 1.0
     status: str = "queued"
     percent: float = 0.0
     speed: str | None = None
@@ -98,10 +153,19 @@ class DownloadManager:
             thread_name_prefix="ytdlp-worker",
         )
 
-    def create_task(self, url: str, format_id: str) -> str:
+    def create_task(self, url: str, format_id: str, playback_speed: float = 1.0) -> str:
         safe_format = validate_format_id(format_id)
+        safe_speed = validate_speed(playback_speed)
+        if safe_speed != 1.0 and not is_ffmpeg_available():
+            raise AppError(
+                "Cần cài ffmpeg để đổi tốc độ video. Vui lòng cài ffmpeg và thử lại.",
+                status_code=500,
+                code="ffmpeg_missing",
+            )
         task_id = str(uuid.uuid4())
-        task = DownloadTask(task_id=task_id, url=url, format_id=safe_format)
+        task = DownloadTask(
+            task_id=task_id, url=url, format_id=safe_format, playback_speed=safe_speed
+        )
 
         with self._lock:
             self._tasks[task_id] = task
@@ -296,6 +360,53 @@ class DownloadManager:
                 return max(matching, key=lambda p: p.stat().st_size)
         return max(candidates, key=lambda p: p.stat().st_size)
 
+    def _change_speed(self, task_id: str, source: Path, speed: float) -> Path:
+        """Re-encode the downloaded file at a new speed and drop the original."""
+        ext = ".mp3" if source.suffix.lower() == ".mp3" else ".mp4"
+        target = source.with_name(f"{source.stem} ({speed:g}x){ext}")
+        duration = _probe_duration(source)
+        expected = duration / speed if duration else None
+        self._update_task(task_id, status="speeding", percent=0.0, speed=None, eta=None)
+
+        failed = AppError(
+            "Không thể đổi tốc độ video bằng ffmpeg. Vui lòng thử lại.",
+            status_code=500,
+            code="speed_change_failed",
+        )
+        with tempfile.TemporaryFile() as errors:
+            with subprocess.Popen(
+                _build_speed_command(source, target, speed),
+                stdout=subprocess.PIPE,
+                stderr=errors,
+                text=True,
+            ) as process:
+                for line in process.stdout:
+                    key, _, value = line.strip().partition("=")
+                    if key != "out_time_us" or not value.isdigit():
+                        continue
+                    if expected:
+                        percent = min(int(value) / 1_000_000 / expected * 100.0, 99.9)
+                        self._update_task(task_id, percent=percent)
+                    # Keeps the cleanup loop from treating a long encode as stale.
+                    os.utime(source.parent)
+            if process.returncode != 0 or not target.is_file():
+                errors.seek(0)
+                logger.error(
+                    "ffmpeg speed change failed for %s: %s",
+                    task_id,
+                    errors.read()[-2000:].decode("utf-8", "replace"),
+                )
+                raise failed
+
+        if target.stat().st_size > settings.max_filesize_bytes:
+            raise AppError(
+                f"Dung lượng video vượt quá giới hạn tối đa ({settings.max_filesize_mb} MB).",
+                status_code=422,
+                code="file_too_large",
+            )
+        source.unlink(missing_ok=True)
+        return target
+
     def _run_download(self, task_id: str) -> None:
         task_dir = safe_resolve_child(settings.resolved_download_dir, task_id)
         try:
@@ -309,6 +420,8 @@ class DownloadManager:
 
             expected_ext = ".mp3" if task.format_id == BEST_AUDIO_MP3_FORMAT_ID else None
             output_file = self._find_output_file(task_dir, expected_ext=expected_ext)
+            if task.playback_speed != 1.0:
+                output_file = self._change_speed(task_id, output_file, task.playback_speed)
             clean_name = sanitize_filename(output_file.name)
 
             self._update_task(

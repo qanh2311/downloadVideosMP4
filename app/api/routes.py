@@ -117,7 +117,7 @@ async def start_download(payload: DownloadRequest, request: Request) -> Download
 
     valid_url = await asyncio.to_thread(validate_url, payload.url)
     safe_format = validate_format_id(payload.format_id)
-    task_id = download_manager.create_task(valid_url, safe_format)
+    task_id = download_manager.create_task(valid_url, safe_format, payload.speed)
     return DownloadResponse(task_id=task_id)
 
 

@@ -29,6 +29,7 @@
   const videoUploader = document.getElementById("video-uploader");
 
   const formatSelect = document.getElementById("format-select");
+  const speedSelect = document.getElementById("speed-select");
   const downloadBtn = document.getElementById("download-btn");
 
   const progressSection = document.getElementById("progress-section");
@@ -49,6 +50,7 @@
     queued: "Đang xếp hàng chờ lượt...",
     downloading: "Đang tải xuống...",
     processing: "Đang ghép video / chuyển đổi bằng ffmpeg...",
+    speeding: "Đang đổi tốc độ phát (có thể hơi lâu)...",
     done: "Hoàn tất!",
     error: "Tải thất bại",
   };
@@ -90,6 +92,7 @@
     progressEta.textContent = "";
     downloadBtn.disabled = false;
     formatSelect.disabled = false;
+    speedSelect.disabled = false;
   }
 
   function formatDuration(seconds) {
@@ -357,6 +360,7 @@
     const formatId = formatSelect.value || "best";
     downloadBtn.disabled = true;
     formatSelect.disabled = true;
+    speedSelect.disabled = true;
     progressSection.classList.remove("hidden");
     progressStatus.textContent = "Đang khởi tạo tác vụ tải...";
 
@@ -364,7 +368,7 @@
       const response = await fetch("/api/download", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: currentUrl, format_id: formatId }),
+        body: JSON.stringify({ url: currentUrl, format_id: formatId, speed: Number(speedSelect.value) }),
       });
 
       if (response.status === 401) {
@@ -427,12 +431,14 @@
         doneSection.classList.remove("hidden");
         downloadBtn.disabled = false;
         formatSelect.disabled = false;
+        speedSelect.disabled = false;
         closeEventSource();
       } else if (status === "error") {
         progressBar.classList.add("error");
         showError(data.error || "Tải video thất bại.");
         downloadBtn.disabled = false;
         formatSelect.disabled = false;
+        speedSelect.disabled = false;
         closeEventSource();
       }
     };
@@ -443,6 +449,7 @@
         showError("Mất kết nối theo dõi tiến độ tải xuống.");
         downloadBtn.disabled = false;
         formatSelect.disabled = false;
+        speedSelect.disabled = false;
       }
     };
   }

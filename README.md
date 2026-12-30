@@ -7,6 +7,7 @@
 - Dán URL bất kỳ được `yt-dlp` hỗ trợ → xem tiêu đề, ảnh bìa, thời lượng, nền tảng và các mức chất lượng khả dụng.
 - Gom chất lượng dễ hiểu: **Tốt nhất (MP4)**, các mức độ phân giải có thật (2160p/1440p/1080p/720p/480p/360p) và **Chỉ âm thanh MP3**.
 - Tự động ghép luồng video-only với audio tốt nhất bằng `ffmpeg` (xuất MP4).
+- Chọn tốc độ phát khi lưu (0.5x – 2x), giữ nguyên cao độ giọng nói; áp dụng cho cả MP4 và MP3 (cần `ffmpeg`).
 - Thanh tiến độ thời gian thực qua Server-Sent Events (SSE).
 - Tự động dọn file tạm sau thời gian `FILE_TTL_MINUTES`.
 - Giới hạn số tác vụ tải đồng thời (`MAX_CONCURRENT_DOWNLOADS`), giới hạn dung lượng/thời lượng, rate limit theo IP và chặn SSRF.
@@ -37,6 +38,36 @@ Kiểm tra cài đặt:
 ```bash
 ffmpeg -version
 ```
+
+## Chạy nhanh bằng file
+
+### 1. Chuẩn bị (chỉ làm một lần)
+
+- Cài **Python 3.11+** từ https://www.python.org/downloads/ (Windows: nhớ tick **Add python.exe to PATH**).
+- Cài **ffmpeg**, rồi đóng và mở lại terminal:
+  - Windows: `winget install Gyan.FFmpeg`
+  - macOS: `brew install ffmpeg`
+  - Ubuntu / Debian: `sudo apt update && sudo apt install -y ffmpeg`
+
+### 2. Chạy
+
+Mở terminal trong thư mục project (thư mục có file `run.bat` / `run.sh`):
+
+- **Windows:** `.\run.bat` (hoặc nhấp đúp file `run.bat`)
+- **macOS / Linux:** `bash run.sh`
+
+Lần đầu file sẽ tự tạo môi trường ảo `.venv` và cài thư viện nên hơi lâu.
+
+### 3. Sử dụng
+
+1. Mở http://127.0.0.1:8000
+2. Dán link video rồi bấm **Phân tích**.
+3. Chọn chất lượng và tốc độ phát (0.5x – 2x).
+4. Bấm **Tải về**, chờ xong rồi bấm **Lưu tệp về máy**.
+
+Tốc độ khác 1x cần mã hoá lại video nên sẽ lâu hơn.
+
+Dừng ứng dụng: nhấn `Ctrl+C` trong terminal.
 
 ## Cài đặt và chạy
 

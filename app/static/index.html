@@ -90,9 +90,18 @@
         </div>
 
         <div class="download-controls">
-          <label for="format-select" class="label">Chọn chất lượng / định dạng</label>
+          <label for="format-select" class="label">Chọn chất lượng / định dạng và tốc độ phát</label>
           <div class="controls-row">
             <select id="format-select" class="select"></select>
+            <select id="speed-select" class="select speed-select" aria-label="Tốc độ phát của video lưu về" title="Tốc độ phát">
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x (gốc)</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2x</option>
+            </select>
             <button type="button" id="download-btn" class="btn btn-primary">
               Tải về
             </button>

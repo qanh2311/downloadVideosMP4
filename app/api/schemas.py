@@ -34,6 +34,7 @@ class DownloadRequest(BaseModel):
         max_length=128,
         description="Selected format ID from /api/info",
     )
+    speed: float = Field(default=1.0, description="Playback speed of the saved file")
 
 
 class DownloadResponse(BaseModel):
